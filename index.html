@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#ffffff" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Jyotish Mitra" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<title>Jyotish Mitra</title>
+<style>
+  :root{
+    --ink:#111111; --ink-2:#4a4a4a; --ink-3:#7a7a7a;
+    --paper:#ffffff; --paper-2:#f6f6f6; --paper-3:#efefef;
+    --line:#e2e2e2; --line-strong:#111111;
+    --mono:'Courier Prime','Courier New',ui-monospace,'SFMono-Regular',Menlo,monospace;
+    --shadow:none;
+    --maxw:480px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;height:100%;}
+  body{
+    font-family:var(--mono);
+    background:var(--paper-2); color:var(--ink);
+    display:flex; justify-content:center;
+  }
+  #app{
+    position:relative; width:100%; max-width:var(--maxw); min-height:100vh;
+    background:var(--paper);
+    display:flex; flex-direction:column; overflow:hidden;
+    border-left:1px solid var(--line); border-right:1px solid var(--line);
+  }
+  .header{
+    padding:calc(env(safe-area-inset-top) + 16px) 18px 14px; text-align:center; position:relative; z-index:2;
+    border-bottom:1px solid var(--line-strong);
+    background:var(--paper);
+  }
+  .brand{font-size:19px; font-weight:700; letter-spacing:1px; color:var(--ink); text-transform:uppercase;}
+  .brand .om{color:var(--ink); margin-right:6px; font-weight:400;}
+  .brand-sub{font-size:10px; color:var(--ink-3); letter-spacing:3px; text-transform:uppercase; margin-top:4px;}
+
+  .screen{flex:1; overflow-y:auto; padding:18px 16px 96px; position:relative; z-index:1; -webkit-overflow-scrolling:touch;}
+  .screen.hidden{display:none;}
+  .screen-title{font-size:11px; letter-spacing:2.5px; text-transform:uppercase; color:var(--ink-3); margin:6px 2px 14px; padding-bottom:6px; border-bottom:1px dashed var(--line);}
+
+  .card{background:var(--paper); border:1px solid var(--line);
+    border-radius:6px; padding:18px; box-shadow:var(--shadow); margin-bottom:14px;}
+  .card.glow{border:1px solid var(--line-strong);}
+
+  .eyebrow{font-size:10px; letter-spacing:2.5px; text-transform:uppercase; color:var(--ink-3); margin-bottom:10px; display:flex; align-items:center; gap:8px;}
+  .eyebrow::before{content:"["; color:var(--ink-3);}
+  .eyebrow::after{content:"]"; color:var(--ink-3);}
+  .glance-heading{font-size:20px; line-height:1.4; font-weight:700; color:var(--ink); margin:0 0 12px;}
+  .glance-summary{font-size:14px; line-height:1.7; color:var(--ink-2); margin:0;}
+
+  .dd-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px;}
+  .dd{background:var(--paper-2); border:1px solid var(--line); border-radius:6px; padding:14px;}
+  .dd h4{margin:0 0 10px; font-size:12px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink);}
+  .dd ul{margin:0; padding:0; list-style:none;}
+  .dd li{font-size:13px; padding:6px 0 6px 22px; position:relative; color:var(--ink-2); line-height:1.4;}
+  .dd.do li::before{content:"+"; position:absolute; left:0; color:var(--ink); font-weight:700;}
+  .dd.dont li::before{content:"–"; position:absolute; left:0; color:var(--ink); font-weight:700;}
+
+  .topics{display:grid; gap:10px;}
+  .topic{display:flex; align-items:center; gap:14px; background:var(--paper);
+    border:1px solid var(--line); border-radius:6px; padding:14px; cursor:pointer; transition:.15s;}
+  .topic:active{transform:scale(.99);}
+  .topic .ic{font-size:18px; width:40px; height:40px; flex:0 0 40px; display:grid; place-items:center;
+    background:var(--paper-2); border:1px solid var(--line); border-radius:6px; color:var(--ink);}
+  .topic .tx{flex:1;}
+  .topic .tx b{display:block; font-size:14px; color:var(--ink); letter-spacing:.3px;}
+  .topic .tx span{font-size:11.5px; color:var(--ink-3);}
+  .topic .chev{color:var(--ink-3); font-size:18px;}
+  .topic-body{font-size:13px; line-height:1.65; color:var(--ink-2); padding:0 4px 8px; display:none;}
+  .topic-body.open{display:block; animation:fade .2s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(-4px);}to{opacity:1;}}
+
+  /* Planet */
+  .seg{display:flex; gap:8px; margin-bottom:16px;}
+  .seg button{flex:1; padding:11px 0; border-radius:6px; border:1px solid var(--line); background:var(--paper);
+    color:var(--ink-2); font-family:var(--mono); font-size:12px; font-weight:700; cursor:pointer; transition:.15s; letter-spacing:.5px; text-transform:uppercase;}
+  .seg button.active{background:var(--ink); color:var(--paper); border-color:var(--ink);}
+  .q-chip{display:block; width:100%; text-align:left; background:var(--paper);
+    border:1px solid var(--line); border-radius:6px; padding:13px 14px; margin-bottom:9px; color:var(--ink);
+    font-family:var(--mono); font-size:13.5px; cursor:pointer; transition:.15s; line-height:1.45;}
+  .q-chip:active{transform:scale(.99); border-color:var(--line-strong);}
+  .q-chip::before{content:"> "; color:var(--ink-3);}
+
+  .chat{display:flex; flex-direction:column; gap:12px; margin-bottom:8px;}
+  .bubble{max-width:88%; padding:13px 15px; border-radius:6px; font-size:13.5px; line-height:1.6; animation:fade .25s;}
+  .bubble.me{align-self:flex-end; background:var(--ink); color:var(--paper);}
+  .bubble.bot{align-self:flex-start; background:var(--paper-2); border:1px solid var(--line); color:var(--ink);}
+  .bubble.bot .sig{display:block; margin-top:10px; font-size:10px; letter-spacing:1.5px; color:var(--ink-3); text-transform:uppercase; border-top:1px dashed var(--line); padding-top:8px;}
+
+  .ask-bar{position:sticky; bottom:0; display:flex; gap:9px; padding:12px 4px calc(env(safe-area-inset-bottom) + 4px);
+    background:linear-gradient(180deg,rgba(255,255,255,0), var(--paper) 32%);}
+  .ask-bar input{flex:1; padding:14px 16px; border-radius:6px; border:1px solid var(--line-strong);
+    background:var(--paper); color:var(--ink); font-family:var(--mono); font-size:14px; outline:none;}
+  .ask-bar input::placeholder{color:var(--ink-3); letter-spacing:.3px;}
+  .ask-bar button{flex:0 0 48px; width:48px; height:48px; border-radius:6px; border:1px solid var(--ink); cursor:pointer;
+    background:var(--ink); color:var(--paper); font-size:18px;}
+  .quota{font-size:11px; text-align:center; color:var(--ink-3); margin:2px 0 10px; letter-spacing:.5px;}
+  .quota b{color:var(--ink);}
+
+  /* Shop */
+  .featured{position:relative; border-radius:6px; overflow:hidden; border:1px solid var(--line); margin-bottom:20px;}
+  .featured .img{height:130px; background:var(--paper-3); display:grid; place-items:center; font-size:40px; color:var(--ink); border-bottom:1px solid var(--line);}
+  .featured .meta{padding:15px; background:var(--paper);}
+  .featured .tag{font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--ink-3);}
+  .featured h3{margin:8px 0 8px; font-size:16px; color:var(--ink); line-height:1.4;}
+  .featured p{margin:0; font-size:13px; color:var(--ink-2); line-height:1.65;}
+
+  .tier{border:1px solid var(--line); border-radius:6px; padding:16px; margin-bottom:12px; background:var(--paper); position:relative;}
+  .tier.gold{border:1px solid var(--line-strong);}
+  .tier .pop{position:absolute; top:-9px; right:14px; background:var(--ink); color:var(--paper); font-size:9px; font-weight:700; letter-spacing:1.5px; padding:3px 9px; border-radius:3px; text-transform:uppercase;}
+  .tier .head{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; padding-bottom:10px; border-bottom:1px dashed var(--line);}
+  .tier .name{font-size:15px; font-weight:700; text-transform:uppercase; letter-spacing:1px; color:var(--ink);}
+  .tier .price{font-size:19px; font-weight:700; color:var(--ink);}
+  .tier .price small{font-size:11px; color:var(--ink-3); font-weight:400;}
+  .tier ul{margin:0 0 14px; padding:0; list-style:none;}
+  .tier li{font-size:12.5px; padding:5px 0 5px 20px; position:relative; color:var(--ink-2);}
+  .tier li::before{content:"·"; position:absolute; left:4px; color:var(--ink); font-weight:700;}
+  .btn{display:block; width:100%; text-align:center; padding:13px; border-radius:6px; cursor:pointer;
+    font-family:var(--mono); font-size:13px; font-weight:700; letter-spacing:1px; text-transform:uppercase; border:1px solid var(--ink);}
+  .btn.primary{background:var(--ink); color:var(--paper);}
+  .btn.ghost{background:var(--paper); color:var(--ink);}
+
+  /* You */
+  .subseg{display:flex; gap:0; margin-bottom:18px; border:1px solid var(--line-strong); border-radius:6px; overflow:hidden;}
+  .subseg button{flex:1; padding:11px; border:none; background:var(--paper); color:var(--ink-2); font-family:var(--mono); font-weight:700; font-size:13px; cursor:pointer; letter-spacing:1px; text-transform:uppercase;}
+  .subseg button+button{border-left:1px solid var(--line-strong);}
+  .subseg button.active{background:var(--ink); color:var(--paper);}
+  .chart-wrap{text-align:center;}
+  .chart-wrap h3{font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--ink-3); margin:2px 0 12px;}
+  svg.kundli{width:100%; max-width:300px; height:auto; background:var(--paper); border:1px solid var(--line); border-radius:6px;}
+  .pred{font-size:13px; line-height:1.7; color:var(--ink-2);}
+  .pred b{color:var(--ink); font-weight:700;}
+  .field{margin-bottom:14px;}
+  .field label{display:block; font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-3); margin-bottom:6px;}
+  .field input{width:100%; padding:13px 14px; border-radius:6px; border:1px solid var(--line-strong); background:var(--paper); color:var(--ink); font-family:var(--mono); font-size:14px; outline:none;}
+  .photo-row{display:flex; align-items:center; gap:14px; margin-bottom:18px;}
+  .avatar{width:60px; height:60px; border-radius:6px; background:var(--ink); display:grid; place-items:center; font-size:24px; color:var(--paper); border:1px solid var(--ink);}
+  .toggle-row{display:flex; justify-content:space-between; align-items:center; padding:13px 0; border-bottom:1px dashed var(--line);}
+  .toggle-row span{font-size:13.5px; color:var(--ink);}
+  .switch{width:46px; height:26px; border-radius:4px; background:var(--paper); border:1px solid var(--line-strong); position:relative; cursor:pointer; flex:0 0 46px;}
+  .switch .knob{position:absolute; top:2px; left:2px; width:20px; height:20px; border-radius:3px; background:var(--ink-3); transition:.2s;}
+  .switch.on{background:var(--ink);}
+  .switch.on .knob{left:22px; background:var(--paper);}
+
+  /* Bottom nav */
+  .nav{position:absolute; bottom:0; left:0; right:0; z-index:5; display:flex;
+    background:var(--paper);
+    border-top:1px solid var(--line-strong); padding:8px 6px calc(env(safe-area-inset-bottom) + 8px);}
+  .nav button{flex:1; background:none; border:none; color:var(--ink-3); cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:4px; padding:4px 0; font-family:var(--mono); font-size:10px; letter-spacing:1px; text-transform:uppercase;}
+  .nav button .ic{font-size:18px; line-height:1;}
+  .nav button.active{color:var(--ink); font-weight:700;}
+
+  /* Modal / onboarding */
+  .overlay{position:absolute; inset:0; z-index:40; background:rgba(20,20,20,.5); backdrop-filter:blur(2px); display:none; align-items:center; justify-content:center; padding:20px;}
+  .overlay.show{display:flex;}
+  .modal{width:100%; max-width:400px; background:var(--paper); border:1px solid var(--line-strong); border-radius:6px; padding:24px; box-shadow:0 12px 40px rgba(0,0,0,.18); max-height:90vh; overflow-y:auto;}
+  .modal h2{margin:0 0 6px; font-size:18px; color:var(--ink); text-align:center; text-transform:uppercase; letter-spacing:.5px;}
+  .modal .sub{font-size:12.5px; color:var(--ink-2); text-align:center; margin:0 0 18px; line-height:1.6;}
+  .modal .step-dots{display:flex; gap:6px; justify-content:center; margin-bottom:18px;}
+  .modal .step-dots i{width:18px; height:3px; border-radius:0; background:var(--line);}
+  .modal .step-dots i.on{background:var(--ink);}
+  .paywall-ic{font-size:34px; text-align:center; margin-bottom:10px; color:var(--ink); font-family:var(--mono);}
+  .center{text-align:center;}
+  .link{color:var(--ink); text-decoration:underline; cursor:pointer; font-size:12.5px;}
+  .install-hint{position:absolute; left:12px; right:12px; bottom:84px; z-index:30; background:var(--ink); border:1px solid var(--ink); border-radius:6px; padding:12px 14px; font-size:12px; color:#dcdcdc; display:none; align-items:center; gap:10px;}
+  .install-hint.show{display:flex;}
+  .install-hint b{color:var(--paper);}
+  .install-hint .x{margin-left:auto; color:#dcdcdc; cursor:pointer; font-size:18px;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="brand"><span class="om">ॐ</span>Jyotish Mitra</div>
+    <div class="brand-sub">Right Path · Right Action · Right Time</div>
+  </div>
+
+  <!-- HOME -->
+  <section id="screen-home" class="screen">
+    <div class="card glow">
+      <div class="eyebrow">Your day at a glance</div>
+      <h2 class="glance-heading" id="glanceHeading"></h2>
+      <p class="glance-summary" id="glanceSummary"></p>
+      <div class="dd-grid">
+        <div class="dd do"><h4>Do's</h4><ul id="dosList"></ul></div>
+        <div class="dd dont"><h4>Don'ts</h4><ul id="dontsList"></ul></div>
+      </div>
+    </div>
+    <div class="screen-title">Guidance by area</div>
+    <div class="topics" id="topicsList"></div>
+  </section>
+
+  <!-- PLANET -->
+  <section id="screen-planet" class="screen hidden">
+    <div class="seg" id="planetSeg"></div>
+    <div class="quota" id="quotaLine"></div>
+    <div id="planetQuestions"></div>
+    <div class="chat" id="chatArea"></div>
+    <div class="ask-bar">
+      <input id="askInput" type="text" placeholder="Ask anything…" autocomplete="off" />
+      <button id="askSend" aria-label="Send">➤</button>
+    </div>
+  </section>
+
+  <!-- SHOP -->
+  <section id="screen-shop" class="screen hidden">
+    <div class="screen-title">Featured today</div>
+    <div class="featured">
+      <div class="img">◈</div>
+      <div class="meta">
+        <div class="tag">Astrology · 4 min read</div>
+        <h3>Shani's Transit Through Your Tenth House: A Season of Earned Rewards</h3>
+        <p>Saturn rewards patience, not speed. As it moves through your house of career and karma, the work you have quietly built begins to show. Here is how to align your effort with the timing the planets are offering you this month.</p>
+      </div>
+    </div>
+    <div class="screen-title">Upgrade to Pro</div>
+    <div id="tiersList"></div>
+  </section>
+
+  <!-- YOU -->
+  <section id="screen-you" class="screen hidden">
+    <div class="subseg">
+      <button class="active" data-you="chart">Chart</button>
+      <button data-you="settings">Settings</button>
+    </div>
+    <div id="you-chart"></div>
+    <div id="you-settings" style="display:none;"></div>
+  </section>
+
+  <!-- NAV -->
+  <nav class="nav" id="nav">
+    <button data-nav="home" class="active"><span class="ic">⌂</span>Home</button>
+    <button data-nav="planet"><span class="ic">☉</span>Planet</button>
+    <button data-nav="shop"><span class="ic">❏</span>Shop</button>
+    <button data-nav="you"><span class="ic">○</span>You</button>
+  </nav>
+
+  <!-- Install hint -->
+  <div class="install-hint" id="installHint">
+    <span>📲</span><div><b>Install Jyotish Mitra:</b> tap your browser menu → <b>Add to Home Screen</b>.</div>
+    <span class="x" id="installX">✕</span>
+  </div>
+
+  <!-- Overlay (onboarding + paywall) -->
+  <div class="overlay" id="overlay"><div class="modal" id="modal"></div></div>
+</div>
+
+<script>
+/* ============================ DATA ============================ */
+const GLANCE = {
+  heading: "Let the unspoken settle before you give it a voice",
+  summary: "The Moon moves through your Nakshatra of reflection today, drawing old feelings to the surface. What rises is not a crisis — it is clarity asking to be felt before it is spoken. Move slowly through the morning, keep your promises small, and let the right words find you by dusk.",
+  dos: ["Trust your own timing", "Begin a task quietly", "Honour one promise"],
+  donts: ["Force a decision", "Lend or borrow money", "Argue after sunset"]
+};
+const TOPICS = [
+  {ic:"⌂", name:"Home & Family", sub:"Venus favours warmth at home",
+   body:"A gentle day for the household. Venus supports reconciliation — a small gesture toward an elder carries unusual weight now. Avoid major purchases for the home until after midday when the Moon strengthens. Shared meals will heal more than conversations will."},
+  {ic:"◎", name:"Friends", sub:"Mercury sharpens your words",
+   body:"Your communication is quick and persuasive today, but Mercury's edge can cut. A friend may seek advice — listen twice before you answer once. An old connection resurfacing is a favourable omen; respond, don't ignore it."},
+  {ic:"$", name:"Work & Money", sub:"Saturn rewards steady effort",
+   body:"Saturn's gaze rests on your house of effort — slow, deliberate work is favoured over bold moves. Postpone signing contracts until tomorrow's clearer alignment. A senior's quiet approval matters more than visible wins. Save, don't spend."},
+  {ic:"+", name:"Health", sub:"Mind the nervous energy",
+   body:"Vata energy runs high. Your body holds tension in the shoulders and jaw — release it through movement and warm food. Hydrate well, avoid cold and raw meals after sunset, and protect your sleep tonight. Rest is the medicine the stars prescribe."},
+  {ic:"♡", name:"Love Life", sub:"The Moon asks for honesty",
+   body:"Emotions are close to the surface and easily misread. Speak from tenderness, not from fear of losing. If single, an introduction through family or an elder is well-starred. If partnered, choose presence over proving a point."}
+];
+const PLANET_TABS = {
+  Self: ["What is my mind seeking today?","Which fear is holding me back right now?","What habit should I release this month?","When is the right time to start something new?","What is my Nakshatra teaching me?","How can I find inner steadiness?","What strength am I underusing?","Is this a season to rest or to push?"],
+  Love: ["Is this relationship aligned with my chart?","When is a favourable time for commitment?","Why do I keep meeting the same kind of person?","How can I heal an old heartbreak?","What does my Venus say about love?","Is reconciliation written in my stars?","How do I attract a compatible partner?","What should I avoid in love this month?"],
+  Work: ["Is now a good time to change jobs?","What career suits my planetary strengths?","When should I sign this contract?","Why is my growth feeling blocked?","Is this business decision well-timed?","How can I improve relations with my boss?","Is this the right month to invest?","What is Saturn teaching me about work?"],
+  Social: ["Which friendships should I nurture now?","Why do I feel distant from people?","Is this a good week to travel or gather?","How do I handle a difficult relative?","What does my chart say about my reputation?","Should I say yes to this invitation?","How can I expand my circle wisely?","Who in my life needs my attention today?"]
+};
+// Pre-written demo answers keyed by question; generic fallback otherwise.
+const ANSWERS = {
+  "What is my mind seeking today?":"With the Moon in your reflective Nakshatra, your mind is seeking stillness rather than answers. The restlessness you feel is not a problem to solve but a signal to slow down. Sit with one question today instead of chasing ten. Clarity will arrive in the quiet after, not the noise during.",
+  "When is the right time to start something new?":"Your chart favours beginnings on the rising Moon — the coming Shukla Paksha (waxing phase) is well-starred for fresh starts, especially after sunrise on a Thursday ruled by Jupiter. Avoid launching during the current void-of-course Moon this afternoon. Plan now, act in three days.",
+  "Is this relationship aligned with my chart?":"Your seventh house, the house of partnership, is currently aspected by Venus — a supportive sign. Alignment is less about fate and more about timing: this is a season to deepen what already feels honest, not to test what feels uncertain. Notice how you feel after time together, not during.",
+  "Is now a good time to change jobs?":"Saturn sits in your house of career, which favours consolidation over sudden moves. A change made now may feel rushed; a change made after the next Saturn-favoured window will feel earned. If you must move, do it deliberately and with a senior's blessing — not in reaction to frustration.",
+  "Which friendships should I nurture now?":"Mercury favours the connections that ask nothing of you yet leave you lighter. An old friend resurfacing this week is a favourable omen — respond rather than delay. Release the ties that run only on obligation; the stars are clearing space for warmer ones."
+};
+const GENERIC_ANSWER = (q)=>`The stars offer guidance here rather than certainty. With the Moon transiting your reflective Nakshatra and Saturn steadying your house of effort, the wisest path is patience: gather your thoughts before midday, avoid forcing the outcome, and act on this once the waxing Moon strengthens your intent. Your chart suggests the right time is near — not yet today, but close. Trust steady action over sudden moves.`;
+
+const TIERS = [
+  {cls:"silver", name:"Silver", price:"₹199", per:"/mo", pop:"", feats:["30 questions per month","Daily 'Day at a glance'","Rasi & Navamsa charts","Basic monthly forecast"], cta:"Choose Silver", btn:"ghost"},
+  {cls:"gold", name:"Gold", price:"₹499", per:"/mo", pop:"Most popular", feats:["Unlimited questions","Personalised daily Do's & Don'ts","Auspicious timing (Muhurat) alerts","Career, love & health deep-dives","Priority AI guidance"], cta:"Choose Gold", btn:"primary"},
+  {cls:"platinum", name:"Platinum", price:"₹1,299", per:"/mo", pop:"", feats:["Everything in Gold","Live astrologer consultation (monthly)","Yearly personalised prediction report","Remedies & gemstone guidance","Family chart linking"], cta:"Choose Platinum", btn:"ghost"}
+];
+
+/* ============================ STATE ============================ */
+const store = {
+  get profile(){ try{return JSON.parse(localStorage.getItem('jm_profile')||'null');}catch(e){return null;} },
+  set profile(v){ localStorage.setItem('jm_profile', JSON.stringify(v)); },
+  get asked(){ return parseInt(localStorage.getItem('jm_asked')||'0',10); },
+  set asked(v){ localStorage.setItem('jm_asked', String(v)); },
+  get notif(){ try{return JSON.parse(localStorage.getItem('jm_notif')||'{"glance":true,"muhurat":true,"weekly":false}');}catch(e){return {glance:true,muhurat:true,weekly:false};} },
+  set notif(v){ localStorage.setItem('jm_notif', JSON.stringify(v)); }
+};
+const FREE_LIMIT = 3;
+let currentTab = 'Self';
+
+/* ============================ HELPERS ============================ */
+const $ = (s,r=document)=>r.querySelector(s);
+const $$ = (s,r=document)=>[...r.querySelectorAll(s)];
+const el = (t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e;};
+const scrollEnd = (n)=>{ try{ if(n && typeof n.scrollIntoView==='function') n.scrollIntoView({behavior:'smooth', block:'end'}); }catch(e){} };
+
+/* ============================ HOME ============================ */
+function renderHome(){
+  $('#glanceHeading').textContent = GLANCE.heading;
+  $('#glanceSummary').textContent = GLANCE.summary;
+  $('#dosList').innerHTML = GLANCE.dos.map(d=>`<li>${d}</li>`).join('');
+  $('#dontsList').innerHTML = GLANCE.donts.map(d=>`<li>${d}</li>`).join('');
+  const list = $('#topicsList'); list.innerHTML='';
+  TOPICS.forEach(t=>{
+    const row = el('div','topic',`<div class="ic">${t.ic}</div><div class="tx"><b>${t.name}</b><span>${t.sub}</span></div><div class="chev">›</div>`);
+    const body = el('div','topic-body', t.body);
+    row.addEventListener('click', ()=>{
+      const open = body.classList.toggle('open');
+      row.querySelector('.chev').textContent = open ? '⌄' : '›';
+    });
+    list.appendChild(row); list.appendChild(body);
+  });
+}
+
+/* ============================ PLANET ============================ */
+function renderPlanet(){
+  const seg = $('#planetSeg'); seg.innerHTML='';
+  Object.keys(PLANET_TABS).forEach(tab=>{
+    const b = el('button', tab===currentTab?'active':'', tab);
+    b.addEventListener('click', ()=>{ currentTab=tab; renderPlanet(); });
+    seg.appendChild(b);
+  });
+  const qWrap = $('#planetQuestions'); qWrap.innerHTML='';
+  PLANET_TABS[currentTab].forEach(q=>{
+    const c = el('button','q-chip',q);
+    c.addEventListener('click', ()=>{ $('#askInput').value=q; $('#askInput').focus(); });
+    qWrap.appendChild(c);
+  });
+  updateQuota();
+}
+function updateQuota(){
+  const left = Math.max(0, FREE_LIMIT - store.asked);
+  $('#quotaLine').innerHTML = `Free plan · <b>${left}</b> of ${FREE_LIMIT} questions left today`;
+}
+function askQuestion(q){
+  q = (q||'').trim(); if(!q) return;
+  if(store.asked >= FREE_LIMIT){ openPaywall(); return; }
+  const chat = $('#chatArea');
+  chat.appendChild(el('div','bubble me', q));
+  $('#askInput').value='';
+  const typing = el('div','bubble bot','<i>Reading the alignments…</i>');
+  chat.appendChild(typing);
+  scrollEnd(chat);
+  setTimeout(()=>{
+    store.asked = store.asked + 1;
+    const ans = ANSWERS[q] || GENERIC_ANSWER(q);
+    typing.innerHTML = `${ans}<span class="sig">— Guided by your chart</span>`;
+    updateQuota();
+    scrollEnd(typing);
+    if(store.asked >= FREE_LIMIT){ setTimeout(openPaywall, 700); }
+  }, 850);
+}
+
+/* ============================ SHOP ============================ */
+function renderShop(){
+  const wrap = $('#tiersList'); wrap.innerHTML='';
+  TIERS.forEach(t=>{
+    const card = el('div',`tier ${t.cls}`,
+      `${t.pop?`<div class="pop">${t.pop}</div>`:''}
+       <div class="head"><div class="name">${t.name}</div><div class="price">${t.price}<small>${t.per}</small></div></div>
+       <ul>${t.feats.map(f=>`<li>${f}</li>`).join('')}</ul>
+       <button class="btn ${t.btn}">${t.cta}</button>`);
+    card.querySelector('button').addEventListener('click', ()=>toast(`This is a prototype — ${t.name} checkout would open here.`));
+    wrap.appendChild(card);
+  });
+}
+
+/* ============================ YOU ============================ */
+function kundli(title, placements){
+  // North Indian diamond chart. placements: {house:[planets]}
+  const pos = {1:[150,72],2:[78,42],3:[42,78],4:[72,150],5:[42,222],6:[78,258],7:[150,228],8:[222,258],9:[258,222],10:[228,150],11:[258,78],12:[222,42]};
+  let txt='';
+  for(let h=1;h<=12;h++){
+    const p = placements[h]||[];
+    const [x,y]=pos[h];
+    txt += `<text x="${x}" y="${y-6}" fill="#9a9a9a" font-size="9" font-family="'Courier Prime',monospace" text-anchor="middle">${h}</text>`;
+    if(p.length) txt += `<text x="${x}" y="${y+9}" fill="#111111" font-size="12" font-weight="700" font-family="'Courier Prime',monospace" text-anchor="middle">${p.join(' ')}</text>`;
+  }
+  return `<div class="chart-wrap"><h3>${title}</h3>
+  <svg class="kundli" viewBox="0 0 300 300" xmlns="http://www.w3.org/2000/svg">
+    <rect x="2" y="2" width="296" height="296" fill="none" stroke="#111111" stroke-width="1.5"/>
+    <line x1="2" y1="2" x2="298" y2="298" stroke="#cccccc" stroke-width="1"/>
+    <line x1="298" y1="2" x2="2" y2="298" stroke="#cccccc" stroke-width="1"/>
+    <polygon points="150,2 298,150 150,298 2,150" fill="none" stroke="#111111" stroke-width="1"/>
+    ${txt}
+  </svg></div>`;
+}
+function renderYou(){
+  const p = store.profile || {};
+  const name = p.name || 'Friend';
+  // demo placements
+  const rasi = {1:['La'],2:['Ju'],4:['Mo'],5:['Ma'],7:['Sa'],9:['Ve'],10:['Su','Me'],12:['Ra'],6:['Ke']};
+  const navamsa = {1:['Mo'],3:['Ve'],5:['La','Su'],6:['Ma'],8:['Sa'],10:['Ju'],11:['Me'],12:['Ra']};
+  $('#you-chart').innerHTML = `
+    <div class="card">
+      ${kundli('Rasi Chart (D-1)', rasi)}
+      <p style="font-size:11px;color:#7a7a7a;text-align:center;margin:12px 0 0;line-height:1.5">La = Lagna · Su Mo Ma Me Ju Ve Sa · Ra Ke (nodes). Sample placements for prototype.</p>
+    </div>
+    <div class="card">${kundli('Navamsa Chart (D-9)', navamsa)}</div>
+    <div class="card">
+      <div class="eyebrow">General prediction</div>
+      <p class="pred"><b>${name},</b> your Lagna in the first house gives you a steady, self-reliant nature with a strong sense of timing. With the <b>Moon in the fourth house</b>, home and inner peace are your anchor — you do your best work when your emotional base is secure.</p>
+      <p class="pred" style="margin-top:10px"><b>Saturn in the seventh</b> asks patience in partnerships; bonds built slowly will be the ones that last. <b>Sun and Mercury in the tenth</b> favour a public-facing career and clear communication — your reputation grows through consistency, not noise.</p>
+      <p class="pred" style="margin-top:10px">The current <b>Rahu period</b> in the twelfth house is a time of inner growth and release. Favour reflection, spiritual practice and rest over aggressive expansion until the next favourable transit.</p>
+    </div>`;
+  // settings
+  $('#you-settings').innerHTML = `
+    <div class="photo-row">
+      <div class="avatar">${(name[0]||'🙂').toUpperCase()}</div>
+      <div><div style="font-size:16px;font-weight:700">${name}</div>
+      <div class="link" id="changePhoto">Change profile photo</div></div>
+    </div>
+    <div class="card">
+      <div class="field"><label>Name</label><input id="set-name" value="${p.name||''}"></div>
+      <div class="field"><label>User name</label><input id="set-user" value="${p.username||('@'+(p.name||'user').toLowerCase().replace(/\\s+/g,''))}"></div>
+      <div class="field"><label>Phone number</label><input id="set-phone" value="${p.phone||''}"></div>
+      <div class="field"><label>Email</label><input id="set-email" value="${p.email||''}"></div>
+    </div>
+    <div class="screen-title" style="margin-top:4px">Birth details (for your chart)</div>
+    <div class="card">
+      <div class="field"><label>Birth date</label><input id="set-bdate" type="date" value="${p.bdate||''}"></div>
+      <div class="field"><label>Birth time</label><input id="set-btime" type="time" value="${p.btime||''}"></div>
+      <div class="field"><label>Birth place</label><input id="set-bplace" value="${p.bplace||''}"></div>
+    </div>
+    <div class="screen-title" style="margin-top:4px">Notifications</div>
+    <div class="card" id="notifCard"></div>
+    <button class="btn primary" id="saveSettings">Save changes</button>
+    <button class="btn ghost" id="resetApp" style="margin-top:10px">Reset prototype data</button>`;
+  renderNotif();
+  $('#changePhoto').onclick=()=>toast('Photo picker would open here in the full app.');
+  $('#saveSettings').onclick=()=>{
+    const np = Object.assign({}, store.profile, {
+      name:$('#set-name').value, username:$('#set-user').value, phone:$('#set-phone').value,
+      email:$('#set-email').value, bdate:$('#set-bdate').value, btime:$('#set-btime').value, bplace:$('#set-bplace').value });
+    store.profile = np; toast('Saved. Recalculating your charts…'); renderYou();
+  };
+  $('#resetApp').onclick=()=>{ if(confirm('Clear all prototype data and restart onboarding?')){ localStorage.clear(); location.reload(); } };
+}
+function renderNotif(){
+  const n = store.notif;
+  const rows = [["glance","Your Day at a Glance"],["muhurat","Auspicious timing (Muhurat) alerts"],["weekly","Weekly forecast"]];
+  $('#notifCard').innerHTML = rows.map(([k,label])=>
+    `<div class="toggle-row"><span>${label}</span><div class="switch ${n[k]?'on':''}" data-k="${k}"><div class="knob"></div></div></div>`).join('');
+  $$('#notifCard .switch').forEach(sw=>sw.addEventListener('click',()=>{
+    const k=sw.dataset.k; const cur=store.notif; cur[k]=!cur[k]; store.notif=cur; renderNotif();
+  }));
+}
+
+/* ============================ NAV ============================ */
+function go(screen){
+  $$('.screen').forEach(s=>s.classList.add('hidden'));
+  $('#screen-'+screen).classList.remove('hidden');
+  $$('#nav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===screen));
+  $('#screen-'+screen).scrollTop=0;
+}
+$$('#nav button').forEach(b=>b.addEventListener('click',()=>go(b.dataset.nav)));
+$$('.subseg button').forEach(b=>b.addEventListener('click',()=>{
+  $$('.subseg button').forEach(x=>x.classList.toggle('active',x===b));
+  const v=b.dataset.you;
+  $('#you-chart').style.display = v==='chart'?'block':'none';
+  $('#you-settings').style.display = v==='settings'?'block':'none';
+}));
+$('#askSend').addEventListener('click',()=>askQuestion($('#askInput').value));
+$('#askInput').addEventListener('keydown',e=>{ if(e.key==='Enter') askQuestion($('#askInput').value); });
+
+/* ============================ OVERLAY: ONBOARDING ============================ */
+let onbStep=0; const onbData={};
+function openOnboarding(){
+  onbStep=0; renderOnboarding(); $('#overlay').classList.add('show');
+}
+function renderOnboarding(){
+  const steps = [
+    {t:"Welcome to Jyotish Mitra", s:"Your personal guide to the right path, right action, and right time. Let's set up your chart.", fields:[]},
+    {t:"Who are you?", s:"This personalises your daily guidance.", fields:[["name","Full name","text"],["phone","Phone number","tel"],["email","Email address","email"]]},
+    {t:"Your birth details", s:"We use these to calculate your Rasi and Navamsa charts.", fields:[["bdate","Birth date","date"],["btime","Birth time","time"],["bplace","Birth place","text"]]},
+    {t:"All set ✦", s:"Your charts are ready. Ask anything, and receive guidance grounded in your stars.", fields:[]}
+  ];
+  const st = steps[onbStep];
+  const dots = steps.map((_,i)=>`<i class="${i===onbStep?'on':''}"></i>`).join('');
+  let body = st.fields.map(([k,label,type])=>
+    `<div class="field"><label>${label}</label><input id="onb-${k}" type="${type}" value="${onbData[k]||''}" placeholder="${type==='text'||type==='email'||type==='tel'?label:''}"></div>`).join('');
+  if(onbStep===0) body = `<div class="paywall-ic">ॐ</div>`;
+  if(onbStep===steps.length-1) body = `<div class="paywall-ic">[ ✓ ]</div>`;
+  const last = onbStep===steps.length-1;
+  $('#modal').innerHTML = `<div class="step-dots">${dots}</div>
+    <h2>${st.t}</h2><p class="sub">${st.s}</p>${body}
+    <button class="btn primary" id="onbNext">${last?'Enter Jyotish Mitra':(onbStep===0?'Begin':'Continue')}</button>
+    ${onbStep>0&&!last?'<button class="btn ghost" id="onbBack" style="margin-top:10px">Back</button>':''}`;
+  $('#onbNext').onclick=()=>{
+    st.fields.forEach(([k])=>{ const v=$('#onb-'+k); if(v) onbData[k]=v.value; });
+    if(onbStep<steps.length-1){ onbStep++; renderOnboarding(); }
+    else{ store.profile = Object.assign({username:'@'+(onbData.name||'user').toLowerCase().replace(/\s+/g,'')}, onbData);
+      $('#overlay').classList.remove('show'); boot(); maybeShowInstall(); }
+  };
+  const back=$('#onbBack'); if(back) back.onclick=()=>{ onbStep--; renderOnboarding(); };
+}
+
+/* ============================ OVERLAY: PAYWALL ============================ */
+function openPaywall(){
+  $('#modal').innerHTML = `<div class="paywall-ic">[ LOCKED ]</div>
+    <h2 style="font-size:18px">You've used your 3 free questions</h2>
+    <p class="sub">Upgrade to keep asking and unlock daily timing, deeper readings, and unlimited guidance from your chart.</p>
+    <button class="btn primary" id="pwShop">See plans</button>
+    <button class="btn ghost" id="pwClose" style="margin-top:10px">Maybe later</button>
+    <p class="center" style="margin:12px 0 0"><span class="link" id="pwReset">Reset demo question count</span></p>`;
+  $('#overlay').classList.add('show');
+  $('#pwShop').onclick=()=>{ $('#overlay').classList.remove('show'); go('shop'); };
+  $('#pwClose').onclick=()=>$('#overlay').classList.remove('show');
+  $('#pwReset').onclick=()=>{ store.asked=0; updateQuota(); $('#overlay').classList.remove('show'); toast('Question count reset for the demo.'); };
+}
+
+/* ============================ TOAST + INSTALL ============================ */
+let toastT;
+function toast(msg){
+  let t=$('#toast'); if(!t){ t=el('div'); t.id='toast'; t.style.cssText='position:absolute;left:50%;bottom:96px;transform:translateX(-50%);background:#111111;border:1px solid #111111;color:#ffffff;font-family:var(--mono);padding:11px 16px;border-radius:6px;font-size:12.5px;z-index:50;max-width:88%;text-align:center;transition:.2s;opacity:0'; $('#app').appendChild(t);}
+  t.textContent=msg; t.style.opacity='1'; clearTimeout(toastT); toastT=setTimeout(()=>t.style.opacity='0',2600);
+}
+let deferredPrompt=null;
+window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); deferredPrompt=e; });
+function maybeShowInstall(){
+  try{ if(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) return; }catch(e){}
+  if(localStorage.getItem('jm_install_dismissed')) return;
+  setTimeout(()=>$('#installHint').classList.add('show'), 1200);
+}
+$('#installX').onclick=()=>{ $('#installHint').classList.remove('show'); localStorage.setItem('jm_install_dismissed','1'); };
+$('#installHint').addEventListener('click',async e=>{
+  if(e.target.id==='installX') return;
+  if(deferredPrompt){ deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; $('#installHint').classList.remove('show'); }
+});
+
+/* ============================ BOOT ============================ */
+function boot(){ renderHome(); renderPlanet(); renderShop(); renderYou(); go('home'); }
+if(store.profile){ boot(); maybeShowInstall(); } else { renderHome(); renderPlanet(); renderShop(); openOnboarding(); }
+
+if('serviceWorker' in navigator){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
