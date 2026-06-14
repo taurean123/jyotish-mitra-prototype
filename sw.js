@@ -1,5 +1,5 @@
 // Jyotish Mitra — service worker for offline / installable PWA
-const CACHE = 'jyotish-mitra-v1';
+const CACHE = 'jyotish-mitra-v2';
 const ASSETS = [
   './',
   './index.html',
